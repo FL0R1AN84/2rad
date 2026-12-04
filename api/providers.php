@@ -24,9 +24,9 @@ require __DIR__ . '/lib/cache.php';
 require __DIR__ . '/lib/oauth.php';
 
 // Optional, git-ignored local secrets file (see secrets.local.php.example).
-// Lets you configure MOBIDROM_GBFS_CLIENT_SECRET etc. via putenv() on
-// hosting setups where Plesk doesn't expose real PHP-FPM environment
-// variables to the account/subscription owner.
+// Lets you configure MOBIDROM_GBFS_CLIENT_SECRET, MDD_NRW_API_KEY, etc.
+// via putenv() on hosting setups where Plesk doesn't expose real PHP-FPM
+// environment variables to the account/subscription owner.
 $secretsFile = __DIR__ . '/config/secrets.local.php';
 if (is_file($secretsFile)) {
     require $secretsFile;
@@ -57,6 +57,21 @@ function resolve_bearer_token(string $providerId, array $source): ?string
 }
 
 /**
+ * Resolves the MDD NRW API key for a source, if configured.
+ */
+function resolve_api_key(array $source): ?string
+{
+    $auth = $source['auth'] ?? null;
+    if ($auth === null || $auth['type'] !== 'api-key') {
+        return null;
+    }
+
+    return isset($auth['api_key']) && is_string($auth['api_key'])
+        ? $auth['api_key']
+        : null;
+}
+
+/**
  * Fetches live vehicle counts for a single provider based on its
  * configured GBFS source. Returns null if the source is 'static' or the
  * fetch failed.
@@ -68,10 +83,11 @@ function fetch_live_counts(string $providerId, array $source): ?array
     }
 
     $bearerToken = resolve_bearer_token($providerId, $source);
+    $apiKey = resolve_api_key($source);
 
     switch ($source['type']) {
         case 'gbfs-stations':
-            $count = gbfs_count_stations($source['discovery_url'], $source['bbox'] ?? null, $bearerToken);
+            $count = gbfs_count_stations($source['discovery_url'], $source['bbox'] ?? null, $bearerToken, $apiKey);
             return $count === null ? null : ['bikes' => $count, 'escooters' => 0];
 
         case 'gbfs-free-floating':
@@ -79,7 +95,8 @@ function fetch_live_counts(string $providerId, array $source): ?array
                 $source['discovery_url'],
                 $source['bbox'] ?? null,
                 $source['default_form_factor'] ?? 'bicycle',
-                $bearerToken
+                $bearerToken,
+                $apiKey
             );
 
         default:

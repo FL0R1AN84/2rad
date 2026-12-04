@@ -10,9 +10,9 @@ for deployment on a Plesk server.
 > **Status:** provider data is backed entirely by real **GBFS** (General
 > Bikeshare Feed Specification) feeds — this app never shows made-up
 > numbers. KVB Rad, Call a Bike, Dott, Voi and Bolt currently have live
-> feeds for Cologne; Ryde, Lime and RideMovi don't have a known
-> public feed for Cologne yet and are shown as **"no live data available"**
-> instead of a fabricated figure until one is found or provided.
+> feeds for Cologne; Ryde and Lime are available through MDD NRW when the
+> API key has access to their feeds. RideMovi is shown as **"no live data
+> available"** until a feed is found or provided.
 
 ## Features
 
@@ -102,7 +102,7 @@ differently).
 
 #### Live data sources (GBFS)
 
-Vehicle counts are fetched from each provider's public
+Vehicle counts are fetched from each provider's configured
 [GBFS](https://github.com/MobilityData/gbfs) feed, configured in
 `api/config/providers.php`:
 
@@ -113,8 +113,8 @@ Vehicle counts are fetched from each provider's public
 | Voi         | MOBIDROM Voi Köln (preferred, needs auth), or `voi_de` (mobidata-bw) fallback | Cologne-only via MOBIDROM; nationwide+bbox-filtered otherwise; see below                                  |
 | Bolt        | MOBIDROM Bolt Köln-Bonn (needs auth)                                          | Combined Köln+Bonn dataset, filtered to a Cologne bounding box                                            |
 | Dott        | `cologne` (ridedott.com)                                                      | Cologne-only, free-floating; includes vehicles formerly branded TIER                                     |
-| Ryde        | –                                                                             | No verified public feed for Cologne; reported as unavailable                                              |
-| Lime        | –                                                                             | MOBIDROM lists Dortmund, Essen and bundled NRW data, but no verified Cologne feed URL; unavailable here  |
+| Ryde        | MDD NRW GBFS zone `469`                                                        | Requires an MDD NRW API key with access to the Ryde dataset                                               |
+| Lime        | MDD NRW GBFS zone `483`                                                        | Requires an MDD NRW API key with access to the Lime dataset                                               |
 | RideMovi    | –                                                                             | No known public feed for Cologne yet; reported as unavailable                                             |
 
 Results are cached in `api/cache/gbfs_cache.json` for two minutes (`CACHE_TTL_SECONDS` in `api/lib/cache.php`) to avoid
@@ -158,7 +158,7 @@ Keycloak token endpoint isn't hit on every request.
    "FPM application" handler → in the **"Additional configuration
    directives"** box (applies to the php-fpm pool), add:
    ```
-   env[MOBIDROM_GBFS_CLIENT_SECRET] = OhQP9ryrXU7lnjQ9qteZib3rnys2wkTB
+   env[MOBIDROM_GBFS_CLIENT_SECRET] = REPLACE_ME
    ```
    Not every Plesk plan/subscription exposes this field to the domain
    owner (it may require reseller/admin access) — if it's missing, use
@@ -170,6 +170,20 @@ Keycloak token endpoint isn't hit on every request.
    automatically loads it if present.
 
 Either way, never commit the actual secret value to this repository.
+
+**MDD NRW (go.Rheinland) for Ryde & Lime:** MDD NRW uses a different
+authentication method from MOBIDROM. Its GBFS endpoints expect the API key
+in the `x-api-key` HTTP header (not an OAuth bearer token). The zone-specific
+feeds are:
+
+- Ryde Köln: `https://mdd.gorheinland.com/gbfs-output/469/2.3/gbfs.json`
+- Lime Köln: `https://mdd.gorheinland.com/gbfs-output/483/2.3/gbfs.json`
+
+Set `MDD_NRW_API_KEY` to the API key value only. The key must have access to
+both datasets; the MDD support team manages dataset permissions. Put it in
+the server environment or in the git-ignored `api/config/secrets.local.php`
+using `putenv('MDD_NRW_API_KEY=...')`. Never include the variable name as
+part of the key value or commit the key.
 
 ### `GET /api/geo.php`
 

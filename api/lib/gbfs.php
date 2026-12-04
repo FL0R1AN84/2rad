@@ -18,8 +18,9 @@
  * $bearerToken, when given, is sent as an `Authorization: Bearer ...`
  * header (used by feeds that require OAuth2 client-credentials auth,
  * e.g. MOBIDROM/mobilitaetsdaten.nrw).
+ * $apiKey, when given, is sent in MDD NRW's `x-api-key` header.
  */
-function gbfs_fetch_json(string $url, ?string $bearerToken = null, int $timeoutSeconds = 8): ?array
+function gbfs_fetch_json(string $url, ?string $bearerToken = null, int $timeoutSeconds = 8, ?string $apiKey = null): ?array
 {
     if (!function_exists('curl_init')) {
         return null;
@@ -29,11 +30,20 @@ function gbfs_fetch_json(string $url, ?string $bearerToken = null, int $timeoutS
     if ($bearerToken !== null) {
         $headers[] = 'Authorization: Bearer ' . $bearerToken;
     }
+    if ($apiKey !== null) {
+        $urlParts = parse_url($url);
+        if (($urlParts['scheme'] ?? '') !== 'https'
+            || strtolower($urlParts['host'] ?? '') !== 'mdd.gorheinland.com') {
+            error_log('gbfs: refusing to send MDD API key to non-MDD URL');
+            return null;
+        }
+        $headers[] = 'x-api-key: ' . $apiKey;
+    }
 
     $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_FOLLOWLOCATION => $apiKey === null,
         CURLOPT_TIMEOUT => $timeoutSeconds,
         CURLOPT_CONNECTTIMEOUT => $timeoutSeconds,
         CURLOPT_HTTPHEADER => $headers,
@@ -124,9 +134,9 @@ function gbfs_classify_form_factor(?string $formFactor): string
  * free-floating (station-less) vehicles listed in its free_bike_status feed.
  * Returns null if the feed could not be read.
  */
-function gbfs_count_stations(string $discoveryUrl, ?array $bbox = null, ?string $bearerToken = null): ?int
+function gbfs_count_stations(string $discoveryUrl, ?array $bbox = null, ?string $bearerToken = null, ?string $apiKey = null): ?int
 {
-    $discovery = gbfs_fetch_json($discoveryUrl, $bearerToken);
+    $discovery = gbfs_fetch_json($discoveryUrl, $bearerToken, 8, $apiKey);
     if ($discovery === null) {
         return null;
     }
@@ -135,7 +145,7 @@ function gbfs_count_stations(string $discoveryUrl, ?array $bbox = null, ?string 
     if ($statusUrl === null) {
         return null;
     }
-    $status = gbfs_fetch_json($statusUrl, $bearerToken);
+    $status = gbfs_fetch_json($statusUrl, $bearerToken, 8, $apiKey);
     $stations = $status['data']['stations'] ?? null;
     if (!is_array($stations)) {
         return null;
@@ -146,7 +156,7 @@ function gbfs_count_stations(string $discoveryUrl, ?array $bbox = null, ?string 
     $positions = [];
     if ($bbox !== null) {
         $infoUrl = gbfs_resolve_feed_url($discovery, 'station_information');
-        $info = $infoUrl !== null ? gbfs_fetch_json($infoUrl, $bearerToken) : null;
+        $info = $infoUrl !== null ? gbfs_fetch_json($infoUrl, $bearerToken, 8, $apiKey) : null;
         foreach (($info['data']['stations'] ?? []) as $station) {
             if (isset($station['station_id'])) {
                 $positions[$station['station_id']] = [$station['lat'] ?? null, $station['lon'] ?? null];
@@ -172,7 +182,7 @@ function gbfs_count_stations(string $discoveryUrl, ?array $bbox = null, ?string 
     $freeUrl = gbfs_resolve_feed_url($discovery, 'free_bike_status')
         ?? gbfs_resolve_feed_url($discovery, 'vehicle_status');
     if ($freeUrl !== null) {
-        $freeData = gbfs_fetch_json($freeUrl, $bearerToken);
+        $freeData = gbfs_fetch_json($freeUrl, $bearerToken, 8, $apiKey);
         $bikes = $freeData['data']['bikes'] ?? $freeData['data']['vehicles'] ?? null;
         if (!is_array($bikes)) {
             return null; // don't report an undercount (and cache it) on a failed fetch.
@@ -200,9 +210,9 @@ function gbfs_count_stations(string $discoveryUrl, ?array $bbox = null, ?string 
  *
  * Returns ['bikes' => int, 'escooters' => int] or null on failure.
  */
-function gbfs_count_free_floating(string $discoveryUrl, ?array $bbox, string $defaultFormFactor, ?string $bearerToken = null): ?array
+function gbfs_count_free_floating(string $discoveryUrl, ?array $bbox, string $defaultFormFactor, ?string $bearerToken = null, ?string $apiKey = null): ?array
 {
-    $discovery = gbfs_fetch_json($discoveryUrl, $bearerToken);
+    $discovery = gbfs_fetch_json($discoveryUrl, $bearerToken, 8, $apiKey);
     if ($discovery === null) {
         return null;
     }
@@ -213,7 +223,7 @@ function gbfs_count_free_floating(string $discoveryUrl, ?array $bbox, string $de
     if ($vehiclesUrl === null) {
         return null;
     }
-    $vehicleData = gbfs_fetch_json($vehiclesUrl, $bearerToken);
+    $vehicleData = gbfs_fetch_json($vehiclesUrl, $bearerToken, 8, $apiKey);
     // GBFS 1.x/2.x: data.bikes, GBFS 3.x: data.vehicles.
     $vehicles = $vehicleData['data']['vehicles'] ?? $vehicleData['data']['bikes'] ?? null;
     if (!is_array($vehicles)) {
@@ -224,7 +234,7 @@ function gbfs_count_free_floating(string $discoveryUrl, ?array $bbox, string $de
     $formFactorByTypeId = [];
     $typesUrl = gbfs_resolve_feed_url($discovery, 'vehicle_types');
     if ($typesUrl !== null) {
-        $types = gbfs_fetch_json($typesUrl, $bearerToken);
+        $types = gbfs_fetch_json($typesUrl, $bearerToken, 8, $apiKey);
         foreach (($types['data']['vehicle_types'] ?? []) as $type) {
             if (isset($type['vehicle_type_id'])) {
                 $formFactorByTypeId[$type['vehicle_type_id']] = $type['form_factor'] ?? null;

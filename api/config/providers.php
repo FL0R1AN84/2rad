@@ -117,6 +117,30 @@ function bolt_gbfs_source(): array
     ];
 }
 
+/**
+ * MDD NRW publishes provider-specific GBFS outputs authenticated with
+ * the x-api-key header. No feed is requested until the key is configured.
+ */
+function mdd_nrw_gbfs_source(string $zoneId, string $defaultFormFactor): array
+{
+    $apiKey = getenv('MDD_NRW_API_KEY');
+    if ($apiKey === false || $apiKey === '') {
+        return ['type' => 'static'];
+    }
+
+    return [
+        'type' => 'gbfs-free-floating',
+        'discovery_url' => 'https://mdd.gorheinland.com/gbfs-output/' . $zoneId . '/2.3/gbfs.json',
+        'bbox' => null,
+        'default_form_factor' => $defaultFormFactor,
+        'label' => 'mdd-nrw-zone-' . $zoneId,
+        'auth' => [
+            'type' => 'api-key',
+            'api_key' => $apiKey,
+        ],
+    ];
+}
+
 function get_provider_config(): array
 {
     return [
@@ -148,16 +172,16 @@ function get_provider_config(): array
             'name' => 'Ryde',
             'types' => ['escooter'],
             'color' => '#3ea219',
-            'source' => ['type' => 'static'], // no public feed for Cologne yet.
+            'source' => mdd_nrw_gbfs_source('469', 'scooter'),
         ],
         [
             'id' => 'lime',
             'name' => 'Lime',
             'types' => ['escooter', 'bike'],
             'color' => '#00b100',
-            // MOBIDROM lists Dortmund, Essen and bundled NRW data, but no
-            // verified Cologne GBFS URL is configured here.
-            'source' => ['type' => 'static'],
+            // Use vehicle_types.json for classification; don't guess a type
+            // if the feed doesn't provide vehicle type metadata.
+            'source' => mdd_nrw_gbfs_source('483', 'other'),
         ],
         [
             'id' => 'bolt',
