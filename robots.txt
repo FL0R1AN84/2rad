@@ -1,5 +1,5 @@
 # www.robotstxt.org/
 
-# Allow crawling of all content
+# Allow crawling except for API endpoints.
 User-agent: *
 Disallow: /api/

@@ -1,5 +1,6 @@
 .DS_Store
 .idea/
+/api/.http
 /api/cache/*
 !/api/cache/.gitkeep
 /api/config/secrets.local.php

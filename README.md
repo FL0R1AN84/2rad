@@ -19,10 +19,8 @@ for deployment on a Plesk server.
 - **Overview of all sharing providers** in Cologne (bikes & eScooters), with
   total vehicle counts and counts broken down per provider
 - **Multi-language support**: German, English and Kölsch (Cologne dialect)
-  - Automatic detection: German or English based on browser/OS language
-  - Kölsch is only offered/auto-selected if the visitor is geolocated to
-    Cologne (IP-based lookup); all three languages can always be picked
-    manually
+  - German by default; visitors can choose any language manually
+  - The chosen language is saved in the browser
 - **Cologne branding**: the characteristic Cologne red (`#ef0000`) is used
   throughout, along with a custom logo/favicon
 - **Dark mode**: automatically follows the operating system/browser
@@ -34,7 +32,7 @@ for deployment on a Plesk server.
 
 - Plain **HTML5**, **CSS3** (custom properties/variables, no framework) and
   vanilla **JavaScript** (no build step, no dependencies)
-- **PHP** for the two small backend endpoints (see below)
+- **PHP** for the backend endpoint (see below)
 - Based on the [HTML5 Boilerplate](https://html5boilerplate.com/) project
   skeleton
 
@@ -44,11 +42,12 @@ for deployment on a Plesk server.
 .
 ├── index.html            Main page
 ├── 404.html              Error page
+├── datenschutz.html      Privacy policy (noindex)
+├── impressum.html        Legal notice (noindex)
 ├── css/style.css         Styles (custom properties, dark mode, layout)
 ├── js/app.js             Frontend logic: i18n, theming, data rendering
 ├── api/
 │   ├── providers.php     Provider/vehicle-count endpoint (live GBFS only)
-│   ├── geo.php           IP-based geolocation (Cologne detection)
 │   ├── config/providers.php  Per-provider GBFS feed config
 │   ├── lib/gbfs.php      Minimal GBFS client (discovery, station & free-floating counts)
 │   ├── lib/cache.php     File-based cache so feeds aren't refetched on every request
@@ -58,6 +57,12 @@ for deployment on a Plesk server.
 ├── site.webmanifest      Web app manifest
 └── robots.txt
 ```
+
+The privacy policy and legal notice are linked from the footer and use
+`noindex` to request exclusion from search results. `robots.txt` allows
+search engines to crawl these pages and site assets, but disallows `/api/`.
+Keep the legal pages' operator, hosting and data-processing details current
+and review the legal text before publishing.
 
 ## API endpoints
 
@@ -185,24 +190,10 @@ the server environment or in the git-ignored `api/config/secrets.local.php`
 using `putenv('MDD_NRW_API_KEY=...')`. Never include the variable name as
 part of the key value or commit the key.
 
-### `GET /api/geo.php`
-
-Resolves the visitor's IP to a city and reports whether it's Cologne, using
-the free [ip-api.com](https://ip-api.com) service. Falls back to
-`isCologne: false` for local/private IPs (e.g. during local development).
-
-```json
-{
-  "city": "Cologne",
-  "countryCode": "DE",
-  "isCologne": true
-}
-```
-
 ## Local development
 
 The frontend is fully static, so any static file server works for basic
-layout/JS checks. To also exercise the PHP endpoints, use PHP's built-in
+layout/JS checks. To also exercise the PHP endpoint, use PHP's built-in
 server from the project root:
 
 ```bash
@@ -216,6 +207,8 @@ Then open <http://localhost:8000>.
 Upload the project files as-is to any PHP-capable webspace (e.g. Plesk).
 No build step, no dependencies to install (cURL and JSON PHP extensions are
 required and enabled by default in most PHP setups). Make sure outbound
-HTTP requests are allowed from the server to `ip-api.com` (geolocation) and
-to the GBFS feed hosts listed above (live provider data); `api/cache/` must
+HTTP requests are allowed from the server to the GBFS feed hosts listed above
+(live provider data); `api/cache/` must
 be writable by the webserver so readings can be cached.
+When updating an existing deployment, remove the obsolete `api/geo.php` file
+from the server as well.

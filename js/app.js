@@ -1,10 +1,7 @@
 /**
  * 2Rad Wächter Köln – frontend logic
  * - Language selection: German, English, Kölsch (all three selectable manually)
- * - Automatic default:
- *     1. Stored user choice (localStorage) always takes priority
- *     2. Kölsch only if the visitor's IP resolves to Cologne (geo check)
- *     3. Otherwise: German if browser/OS language is German, else English
+ * - Uses the stored language choice, or German by default
  * - Loads provider data (live via api/providers.php, falling back to a
  *   clearly marked "no live data" state per provider when none is available)
  *   and renders overall totals as well as individual provider cards
@@ -34,7 +31,6 @@
 
   const STORAGE_KEY = "2rad-lang";
   const DATA_URL = "api/providers.php";
-  const GEO_URL = "api/geo.php";
   const SUPPORTED_LANGS = ["de", "en", "ko"];
 
   const translations = {
@@ -50,6 +46,8 @@
       providersHeading: "Anbieter in Köln",
       footerNote:
         "Live-Daten aus den öffentlichen GBFS-Feeds der Anbieter. Wo (noch) keine Live-Daten verfügbar sind, ist das beim jeweiligen Anbieter gekennzeichnet.",
+      privacyLink: "Datenschutz",
+      imprintLink: "Impressum",
       noDataLabel: "Keine Live-Daten verfügbar",
       typeBike: "Fahrrad",
       typeEscooter: "eScooter",
@@ -75,6 +73,8 @@
       providersHeading: "Providers in Cologne",
       footerNote:
         "Live data from each provider's public GBFS feed. Providers without live data (yet) are clearly marked as such.",
+      privacyLink: "Privacy policy",
+      imprintLink: "Legal notice",
       noDataLabel: "No live data available",
       typeBike: "Bike",
       typeEscooter: "eScooter",
@@ -100,6 +100,8 @@
       providersHeading: "Anbieter en Kölle",
       footerNote:
         "Live-Date us de öffentliche GBFS-Feeds vun de Anbieter. Wo (noch) keine Live-Date do sin, steiht dat bei däm Anbieter drusse.",
+      privacyLink: "Datenschutz",
+      imprintLink: "Impressum",
       noDataLabel: "Keine Live-Date do",
       typeBike: "Rääder",
       typeEscooter: "eScooter",
@@ -119,28 +121,7 @@
     return SUPPORTED_LANGS.indexOf(lang) !== -1 ? lang : null;
   }
 
-  function detectBrowserLang() {
-    // navigator.userLanguage is deprecated/IE-only; kept purely as a last-resort
-    // fallback for very old browsers where navigator.language is unavailable.
-    // noinspection JSDeprecatedSymbols
-    const navLang = (
-      navigator.language ||
-      navigator.userLanguage ||
-      ""
-    ).toLowerCase();
-    const navLangs =
-      navigator.languages && navigator.languages.length
-        ? navigator.languages
-        : [navLang];
-    const isGerman = navLangs.some(function (l) {
-      return (l || "").toLowerCase().indexOf("de") === 0;
-    });
-    return isGerman ? "de" : "en";
-  }
-
-  let currentLang =
-    normalizeLang(localStorage.getItem(STORAGE_KEY)) || detectBrowserLang();
-  let userHasChosen = !!normalizeLang(localStorage.getItem(STORAGE_KEY));
+  let currentLang = normalizeLang(localStorage.getItem(STORAGE_KEY)) || "de";
 
   function t(key) {
     return (translations[currentLang] && translations[currentLang][key]) || key;
@@ -200,12 +181,9 @@
     setMetaContent("meta-twitter-description", description);
   }
 
-  function setLanguage(lang, fromUser) {
+  function setLanguage(lang) {
     currentLang = normalizeLang(lang) || "de";
-    if (fromUser) {
-      userHasChosen = true;
-      localStorage.setItem(STORAGE_KEY, currentLang);
-    }
+    localStorage.setItem(STORAGE_KEY, currentLang);
     applyTranslations();
     if (window.__providerData) {
       renderProviders(window.__providerData);
@@ -337,28 +315,6 @@
       });
   }
 
-  function detectColognByGeo() {
-    // Only auto-switch to Kölsch if the user hasn't made their own choice yet.
-    if (userHasChosen) {
-      return;
-    }
-    fetch(GEO_URL, { cache: "no-store" })
-      .then(function (res) {
-        if (!res.ok) {
-          throw new Error("HTTP " + res.status);
-        }
-        return res.json();
-      })
-      .then(function (geo) {
-        if (!userHasChosen && geo && geo.isCologne) {
-          setLanguage("ko", false);
-        }
-      })
-      .catch(function (err) {
-        console.warn("Geo detection unavailable:", err);
-      });
-  }
-
   // --- Dark mode -------------------------------------------------------
 
   const THEME_STORAGE_KEY = "2rad-theme";
@@ -434,11 +390,10 @@
 
     document.querySelectorAll(".lang-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        setLanguage(btn.getAttribute("data-lang"), true);
+        setLanguage(btn.getAttribute("data-lang"));
       });
     });
 
     loadData();
-    detectColognByGeo();
   });
 })();

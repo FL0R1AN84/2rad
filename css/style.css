@@ -414,6 +414,29 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   font-size: var(--font-size-sm);
 }
 
+.footer-links {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-12);
+}
+
+.footer-links a,
+.legal-page a {
+  color: var(--color-primary);
+}
+
+.legal-page {
+  max-width: 52rem;
+  padding-top: var(--space-24);
+  padding-bottom: var(--space-24);
+  overflow-wrap: anywhere;
+}
+
+.legal-page h2 {
+  font-size: var(--font-size-5xl);
+  margin-top: var(--space-20);
+}
+
 @media (max-width: 640px) {
   .totals {
     grid-template-columns: 1fr;

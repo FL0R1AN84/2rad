@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <meta content="light dark" name="color-scheme" />
+    <meta content="noindex, follow" name="robots" />
+    <title>Impressum | 2Rad Wächter Köln</title>
+    <script>
+      (function () {
+        try {
+          const stored = localStorage.getItem("2rad-theme");
+          const theme =
+            stored ||
+            (window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light");
+          document.documentElement.setAttribute("data-theme", theme);
+        } catch (e) {}
+      })();
+    </script>
+    <link href="/css/style.css" rel="stylesheet" />
+    <link href="/favicon.ico" rel="icon" sizes="any" />
+    <link href="/icon.svg" rel="icon" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="logo" href="/">
+          <img alt="" height="36" src="/icon.svg" width="36" />
+          <span>2Rad Wächter Köln</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="legal-page container">
+      <h1>Impressum</h1>
+      <h2>Angaben zum Anbieter</h2>
+      <p>
+        Florian Wächter<br />
+        Raderthalgürtel 6D<br />
+        50968 Köln
+      </p>
+      <h2>Kontakt</h2>
+      <p>E-Mail: <a href="mailto:veedels@waechter.koeln">veedels@waechter.koeln</a></p>
+      <h2>Datenquellen</h2>
+      <p>Informationen zu den verwendeten Datenquellen stehen in der <a href="/datenschutz.html">Datenschutzerklärung</a>.</p>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <nav aria-label="Rechtliches" class="footer-links">
+          <a href="/datenschutz.html">Datenschutz</a>
+          <a href="/impressum.html" aria-current="page">Impressum</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
