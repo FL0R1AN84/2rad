@@ -294,9 +294,22 @@
       .join("");
   }
 
+  // Indicates that the background fetch is still in progress, next to the
+  // total-vehicles/-bikes/-escooters stat cards (hidden again once the
+  // response arrives or an error is shown).
+  function setStatsLoading(isLoading) {
+    document.querySelectorAll(".stat-spinner").forEach(function (el) {
+      el.hidden = !isLoading;
+    });
+  }
+
   function loadData() {
     const grid = document.getElementById("provider-grid");
-    grid.innerHTML = "<p>" + t("loading") + "</p>";
+    grid.innerHTML =
+      '<p class="loading-indicator"><span aria-hidden="true" class="spinner"></span>' +
+      t("loading") +
+      "</p>";
+    setStatsLoading(true);
 
     fetch(DATA_URL, { cache: "no-store" })
       .then(function (res) {
@@ -308,10 +321,12 @@
       .then(function (data) {
         window.__providerData = data;
         renderProviders(data);
+        setStatsLoading(false);
       })
       .catch(function (err) {
         console.error("Failed to load provider data:", err);
         grid.innerHTML = "<p>" + t("loadError") + "</p>";
+        setStatsLoading(false);
       });
   }
 

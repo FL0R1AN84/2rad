@@ -114,17 +114,47 @@
 
       <section aria-label="Gesamtübersicht" class="totals container">
         <div class="stat-card">
-          <div class="stat-value" id="total-vehicles">–</div>
+          <div class="stat-value-row">
+            <div class="stat-value" id="total-vehicles">–</div>
+            <span
+              aria-hidden="true"
+              class="spinner stat-spinner"
+              id="total-vehicles-spinner"
+            ></span>
+            <span class="visually-hidden" data-i18n="loading">
+              Daten werden geladen …
+            </span>
+          </div>
           <div class="stat-label" data-i18n="totalVehicles">
             Fahrzeuge insgesamt
           </div>
         </div>
         <div class="stat-card">
-          <div class="stat-value" id="total-bikes">–</div>
+          <div class="stat-value-row">
+            <div class="stat-value" id="total-bikes">–</div>
+            <span
+              aria-hidden="true"
+              class="spinner stat-spinner"
+              id="total-bikes-spinner"
+            ></span>
+            <span class="visually-hidden" data-i18n="loading">
+              Daten werden geladen …
+            </span>
+          </div>
           <div class="stat-label" data-i18n="totalBikes">Fahrräder</div>
         </div>
         <div class="stat-card">
-          <div class="stat-value" id="total-escooters">–</div>
+          <div class="stat-value-row">
+            <div class="stat-value" id="total-escooters">–</div>
+            <span
+              aria-hidden="true"
+              class="spinner stat-spinner"
+              id="total-escooters-spinner"
+            ></span>
+            <span class="visually-hidden" data-i18n="loading">
+              Daten werden geladen …
+            </span>
+          </div>
           <div class="stat-label" data-i18n="totalEscooters">eScooter</div>
         </div>
       </section>
@@ -150,7 +180,7 @@
         </nav>
         <p class="version">
           <span data-i18n="versionLabel">Version:</span>
-          <span id="app-version">2026.12.14.1423</span>
+          <span id="app-version">2026.12.15.1916</span>
         </p>
       </div>
     </footer>
